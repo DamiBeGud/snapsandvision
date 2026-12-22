@@ -13,7 +13,59 @@ k get nodes -o wide -L kubernetes.io/arch
 k get storageclass local-path
 ```
 
-## Build and deliver an image
+## Automatic deployments from main
+
+[Deploy portfolio to k3s](../../.github/workflows/deploy-k3s.yml) runs after
+every push to main, including merged PRs. It builds for Linux AMD64, pushes
+`ghcr.io/damibegud/snapsandvision:<commit-sha>` with GitHub's built-in token,
+then streams the deployment files over SSH and runs the same deploy.sh with
+`--ingress`. The job waits for rollout and checks /healthz on both HTTPS hosts.
+Deployments run one at a time. A superseded commit is rejected before SSH.
+For a manual retry, use Actions → Deploy portfolio to k3s → Run workflow on main.
+
+### One-time setup before merging
+
+1. Prepare the namespace, portfolio-admin, portfolio-tls, DNS and Traefik as
+   described below. Keep the existing data volume. Back up any live data first.
+2. Use a dedicated SSH account reachable from GitHub-hosted runners with tar,
+   gzip, mktemp and kubectl in its non-interactive PATH. Its kubeconfig must
+   select the intended cluster. Grant access to apply the Deployment, Service,
+   PVC and Ingress in snapsandvision, watch the rollout, read the two named
+   Secrets and get the traefik IngressClass. No sudo is used by the workflow.
+3. In [Settings → Environments](https://github.com/DamiBeGud/snapsandvision/settings/environments),
+   create `k3s`, restrict deployments to main and set the following environment
+   secrets. Other repositories' secrets are not inherited. Keep the app password
+   and TLS key in Kubernetes. Set the environment variable `K3S_CONTEXT` if
+   the remote kubectl context is not `default`.
+
+   | Secret | Value |
+   | --- | --- |
+   | K3S_SSH_HOST | Server DNS name or IP |
+   | K3S_SSH_USER | Deployment account |
+   | K3S_SSH_PORT | Optional, defaults to 22 |
+   | K3S_SSH_PRIVATE_KEY | Multiline private key for the deployment account |
+   | K3S_SSH_KNOWN_HOSTS | Host key entry verified with the server operator, using [host]:port for a custom port |
+
+4. Allow Actions to publish packages. For private GHCR packages, configure
+   read access for the node before rollout. If the cluster already provides
+   registry credentials, verify they can pull this package. Otherwise, use
+   a dedicated read-only Docker config for ghcr.io and the `k` helper below.
+   Only use this example for a fresh namespace with no other pull secrets
+   on its default ServiceAccount. Preserve existing entries on shared setups.
+
+   ```bash
+   k create secret generic portfolio-ghcr --type=kubernetes.io/dockerconfigjson \
+     --from-file=.dockerconfigjson=/secure/ghcr-readonly/config.json
+   k patch serviceaccount default --type=merge \
+     -p '{"imagePullSecrets":[{"name":"portfolio-ghcr"}]}'
+   ```
+
+A failed check marks the run failed. Inspect the rollout before retrying.
+Revert the offending change on main to deploy a previous version through CI.
+A rollback does not restore data. The single-writer strategy causes a brief
+outage during replacement.
+
+## Build and deliver an image manually
 
 For one node, set the SSH destination and architecture to match the node.
 This example assumes noninteractive sudo access for the import.
