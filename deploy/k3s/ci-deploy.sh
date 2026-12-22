@@ -19,15 +19,24 @@ printf '%s\n' "$K3S_SSH_PRIVATE_KEY" > "$dir/key"
 printf '%s\n' "$K3S_SSH_KNOWN_HOSTS" > "$dir/known_hosts"
 unset K3S_SSH_PRIVATE_KEY K3S_SSH_KNOWN_HOSTS
 
-tar -czf - deploy.sh app.yaml ingress.yaml | ssh -T -p "${K3S_SSH_PORT:-22}" \
+remote=(ssh -T -p "${K3S_SSH_PORT:-22}" \
   -i "$dir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 \
   -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$dir/known_hosts" \
-  -l "$K3S_SSH_USER" -- "$K3S_SSH_HOST" "
+  -l "$K3S_SSH_USER" -- "$K3S_SSH_HOST")
+docker save "$IMAGE" | gzip -1 | "${remote[@]}" '
+    set -eo pipefail
+    test "$(hostname)" = homeserver1
+    gzip -dc | sudo -n /usr/local/bin/k3s ctr -n k8s.io images import -
+  '
+tar -czf - deploy.sh app.yaml ingress.yaml | "${remote[@]}" "
+    test \"\$(hostname)\" = homeserver1 || exit 1
     set -eu
     dir=\$(mktemp -d)
     trap 'rm -f \"\$dir/deploy.sh\" \"\$dir/app.yaml\" \"\$dir/ingress.yaml\"; rmdir \"\$dir\"' EXIT
     tar -xzf - -C \"\$dir\"
     sh \"\$dir/deploy.sh\" '$K3S_CONTEXT' '$IMAGE' --ingress
+    kubectl --context '$K3S_CONTEXT' -n snapsandvision wait --for=create certificate/portfolio-tls --timeout=60s
+    kubectl --context '$K3S_CONTEXT' -n snapsandvision wait --for=condition=Ready certificate/portfolio-tls --timeout=240s
   "
 
 for host in snapsandvisions.com www.snapsandvisions.com; do
