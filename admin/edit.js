@@ -10,7 +10,15 @@ let small = false, trayOpen = false, page = '', blocks = [], undo = [], pending 
 
 // ---------- the bar ----------
 document.body.insertAdjacentHTML('beforeend', `
-  <div class="ed-tray" id="edTray" hidden><p>These photos are hidden from the home page, but still show on their artist page. Drag one onto the page, or click it to show it where you are. New photos are uploaded in the <a href="admin/">photo admin</a>.</p><div class="ed-strip" id="edStrip"></div></div>
+  <div class="ed-tray" id="edTray" hidden>
+    <div class="ed-filters">
+      <select id="edArtist" aria-label="Artist"></select>
+      <select id="edShape" aria-label="Shape"><option value="">All shapes</option><option value="up">Upright</option><option value="wide">Wide</option></select>
+      <select id="edColour" aria-label="Colour"><option value="">Colour and B&amp;W</option><option value="c">Colour</option><option value="bw">Black and white</option></select>
+    </div>
+    <p>Hidden from the home page, but still on their artist page. Drag a photo onto the page or click it to show it. Drag one here to hide it.</p>
+    <div class="ed-strip" id="edStrip"></div>
+  </div>
   <div class="ed-bar" id="edBar" hidden>
     <span class="ed-status" id="edStatus" role="status"></span>
     <button class="btn ghost sm" data-ed="undo">Undo</button>
@@ -30,6 +38,7 @@ function drawBar() {
   document.body.classList.toggle('ed-tray-open', editing && trayOpen);
   for (const n of ['undo', 'zoom', 'tray']) btn(n).style.display = editing ? '' : 'none';
   status.hidden = !editing;
+  if (trayOpen && editing) btn('zoom').style.display = 'none'; // the page is already small next to the grid
   btn('undo').disabled = !undo.length;
   btn('zoom').textContent = small ? 'Full size' : 'Zoom out';
   btn('tray').textContent = `Hidden photos (${site.photos.filter((p) => !p.highlight).length})`;
@@ -41,7 +50,7 @@ bar.addEventListener('click', (e) => {
   const act = e.target.dataset.ed;
   if (act === 'toggle') { on = !on; trayOpen = false; keepPlace(() => (on ? start() : site.route())); if (!on) history.replaceState(history.state, '', location.pathname + location.hash); }
   if (act === 'zoom') { small = !small; keepPlace(draw); drawBar(); }
-  if (act === 'tray') { trayOpen = !trayOpen; drawTray(); drawBar(); }
+  if (act === 'tray') { trayOpen = !trayOpen; if (trayOpen) { mixed = []; drawTray(); } keepPlace(drawBar); }
   if (act === 'undo') stepBack();
 });
 // Keeps the same photo in view when the wall changes size.
@@ -80,11 +89,50 @@ function draw() {
   root.replaceChildren(...box.childNodes);
   scrollTo({ top: y, behavior: 'instant' });
 }
-function drawTray() {
-  const rest = site.photos.filter((p) => !p.highlight).sort((a, b) => (a.artist || '').localeCompare(b.artist || '') || a.order - b.order);
-  $('#edStrip').innerHTML = rest.length ? rest.map((p) => `<button data-id="${esc(p.id)}" title="${esc(site.cap(p))}"><img src="${esc(p.thumb)}" alt="${esc(site.cap(p) || 'Photo')}" loading="lazy" draggable="false" width="${Math.round((110 * p.w) / p.h)}" height="110"><span>${esc(site.cap(p))}</span></button>`).join('')
-    : '<p>No photos are hidden.</p>';
+// The hidden photos, mixed so that neighbours are by different artists. Artists with the fewest
+// photos on the home page come first. The order stays put while the grid is open.
+let mixed = [];
+function mix() {
+  const shown = {}, by = new Map();
+  for (const p of site.photos) {
+    if (p.highlight) shown[p.artist] = (shown[p.artist] || 0) + 1;
+    if (!by.has(p.artist)) by.set(p.artist, []);
+    by.get(p.artist).push(p.id);
+  }
+  const lists = [...by].sort((a, b) => (shown[a[0]] || 0) - (shown[b[0]] || 0) || String(a[0]).localeCompare(b[0])).map((x) => x[1]);
+  const out = [];
+  for (let i = 0; lists.some((l) => i < l.length); i++) for (const l of lists) if (i < l.length) out.push(l[i]);
+  return out;
 }
+const tiles = new Map();
+function drawTray() {
+  const known = new Set(mixed);
+  if (!mixed.length || site.photos.some((p) => !known.has(p.id))) mixed = mix();
+  const hidden = site.photos.filter((p) => !p.highlight), count = {};
+  for (const p of hidden) count[p.artist] = (count[p.artist] || 0) + 1;
+  const pick = $('#edArtist'), was = pick.value;
+  pick.innerHTML = `<option value="">All artists, mixed (${hidden.length})</option>` + Object.keys(count).sort((a, b) => a.localeCompare(b)).map((a) => `<option value="a:${esc(a)}">${esc(a || 'No artist')} (${count[a]})</option>`).join('');
+  pick.value = was; if (pick.selectedIndex < 0) pick.value = '';
+  const shape = $('#edShape').value, colour = $('#edColour').value;
+  const byId = new Map(hidden.map((p) => [p.id, p]));
+  const list = mixed.map((id) => byId.get(id)).filter((p) => p
+    && (!pick.value || pick.value === `a:${p.artist}`)
+    && (!shape || (p.w > p.h ? 'wide' : 'up') === shape)
+    && (!colour || (p.bw ? 'bw' : 'c') === colour));
+  const strip = $('#edStrip'), y = strip.scrollTop;
+  strip.replaceChildren(...list.map((p) => {
+    if (!tiles.has(p.id)) {
+      const b = document.createElement('button');
+      b.dataset.id = p.id; b.title = site.cap(p); b.style.setProperty('--r', (p.w / p.h).toFixed(3));
+      b.innerHTML = `<img src="${esc(p.thumb)}" alt="${esc(site.cap(p) || 'Photo')}" loading="lazy" draggable="false"><span>${esc(site.cap(p))}</span>`;
+      tiles.set(p.id, b);
+    }
+    return tiles.get(p.id);
+  }));
+  if (!list.length) strip.textContent = hidden.length ? 'No hidden photos match these filters.' : 'No photos are hidden.';
+  strip.scrollTop = y;
+}
+tray.addEventListener('change', () => { drawTray(); $('#edStrip').scrollTop = 0; });
 function refresh() { readBlocks(); draw(); if (trayOpen) drawTray(); drawBar(); }
 function start() { refresh(); if (!undo.length && !pending) say('Drag photos to move them'); }
 function mark(id) {
@@ -111,7 +159,7 @@ function send(url, method, body) {
 }
 async function reload() {
   const d = await (await fetch('api/site')).json();
-  site.photos = d.photos;
+  site.photos = d.photos; tiles.clear();
   if (on && page === 'home') refresh();
 }
 // Pick up changes made in the admin in another tab.
@@ -203,15 +251,18 @@ function startDrag() {
   document.body.append(drag.ghost, drag.line);
   drag.live = true; tick();
 }
-const floor = () => (tray.hidden ? innerHeight : tray.getBoundingClientRect().top);
+// The grid sits beside the page, or on phones along the bottom.
+const overTray = (x, y) => { if (tray.hidden) return false; const r = tray.getBoundingClientRect(); return x >= r.left && y >= r.top; };
+const floor = () => { const r = tray.getBoundingClientRect(); return tray.hidden || r.left > 0 ? innerHeight : r.top; };
 function tick() {
   if (!drag?.live) return;
   // Scroll when the photo is held near the top or bottom of the screen.
-  const edge = 110, low = floor();
-  const push = drag.y < edge ? drag.y - edge : drag.y > low - edge && drag.y < low ? drag.y - (low - edge) : 0;
+  const edge = 110, low = floor(), over = overTray(drag.x, drag.y);
+  const push = over ? 0 : drag.y < edge ? drag.y - edge : drag.y > low - edge && drag.y < low ? drag.y - (low - edge) : 0;
   if (push) scrollBy({ top: push / 4, behavior: 'instant' });
   drag.ghost.style.transform = `translate(${drag.x + 14}px,${drag.y + 14}px)`;
-  drag.spot = drag.y < low ? spotAt(drag.x, drag.y, drag.big) : null;
+  drag.spot = over ? null : spotAt(drag.x, drag.y, drag.big);
+  tray.classList.toggle('over', over && !!photo(drag.id).highlight);
   drag.line.style.display = drag.spot ? '' : 'none';
   if (drag.spot) Object.assign(drag.line.style, { top: `${drag.spot.line}px`, left: `${drag.spot.left}px`, width: `${drag.spot.width}px` });
   requestAnimationFrame(tick);
@@ -222,7 +273,9 @@ function endDrag(drop) {
   d.ghost.remove(); d.line.remove();
   document.documentElement.classList.remove('ed-dragging');
   document.querySelectorAll('.ed-moving').forEach((f) => f.classList.remove('ed-moving'));
+  tray.classList.remove('over');
   if (drop && d.spot) place(d.id, d.spot);
+  else if (drop && overTray(d.x, d.y) && photo(d.id).highlight) hide(d.id);
   return true;
 }
 document.addEventListener('pointerdown', (e) => {
@@ -243,7 +296,7 @@ addEventListener('pointermove', (e) => {
 let dragged = false;
 addEventListener('pointerup', (e) => {
   if (!drag || e.pointerId !== drag.pid) return;
-  if (drag.live) { drag.x = e.clientX; drag.y = e.clientY; drag.spot = drag.y < floor() ? spotAt(drag.x, drag.y, drag.big) : null; }
+  if (drag.live) { drag.x = e.clientX; drag.y = e.clientY; drag.spot = overTray(drag.x, drag.y) ? null : spotAt(drag.x, drag.y, drag.big); }
   dragged = endDrag(true); setTimeout(() => { dragged = false; });
 });
 addEventListener('pointercancel', () => endDrag(false));

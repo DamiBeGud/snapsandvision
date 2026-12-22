@@ -4,7 +4,7 @@ cd /d "%~dp0"
 if not exist server.js goto notextracted
 where node >nul 2>nul
 if errorlevel 1 goto nonode
-if exist node_modules\express goto ready
+if exist node_modules\nodemailer goto ready
 echo Setting up for the first time. This needs internet and takes about a minute.
 call npm install --omit=dev
 if errorlevel 1 goto failed

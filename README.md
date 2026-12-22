@@ -27,6 +27,8 @@ Moving to another host means copying the `data` folder and starting the containe
 | `DATA_DIR` | no | Where the data folder is. Defaults to `./data` (`/data` in Docker). |
 | `PORT` | no | Defaults to `3000`. |
 | `SITE_URL` | no | Full address of the site, such as `https://example.com`. Used for the photo shown when someone shares the link. Normally detected by itself. |
+| `MAIL_USER`, `MAIL_PASS` | no | Mailbox that sends each booking request to the booking email in Settings. For Gmail, use the address and an [app password](https://myaccount.google.com/apppasswords), not the normal password. Without these, requests only show in the admin. |
+| `MAIL_HOST`, `MAIL_PORT` | no | Mail server. Defaults to Gmail (`smtp.gmail.com`, `465`). |
 | `SESSION_SECRET` | no | Signs the admin login cookie. Defaults to a value derived from the password. |
 
 ## Run with Docker
@@ -64,7 +66,8 @@ Install the LTS version of Node.js from https://nodejs.org, extract the zip, and
 3. Drag photos to reorder them (arrow buttons on a phone), or press **Auto-arrange** to mix colour and black-and-white about two to one with similar moods side by side.
 4. Press **Hidden from home** or **On home page** on a photo to show or hide it on the home page, and press **Arrange on the home page** to drag the photos around on the home page itself (this works while you are logged in, and visitors never see it). Press **Frame** to change its tile size, zoom, position or rotation. Photos show uncropped unless you change this.
 5. Settings: booking email, Instagram, location and the About photo.
-6. Booking requests from the contact form appear under **Booking requests**.
+6. Booking requests from the contact form appear under **Booking requests**, and are emailed too once `MAIL_USER` and `MAIL_PASS` are set.
+7. **Rename an artist**, above your photos, changes a name on all their photos at once.
 
 ## Updating
 

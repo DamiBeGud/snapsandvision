@@ -3,6 +3,7 @@
 // so moving hosts means copying that one folder.
 const express = require('express');
 const multer = require('multer');
+const nodemailer = require('nodemailer');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -155,6 +156,17 @@ app.patch('/api/photos/:id', auth, (req, res) => {
   res.json(p);
 });
 
+// Renames an artist on every photo. Using a name that already exists joins the two.
+app.post('/api/rename-artist', auth, (req, res) => {
+  const from = req.body?.from, to = String(req.body?.to || '').trim().slice(0, 120);
+  if (typeof from !== 'string' || !to) return res.status(400).json({ error: 'Please type the new name.' });
+  const photos = getPhotos(), hit = photos.filter((p) => p.artist === from);
+  if (!hit.length) return res.status(404).json({ error: 'No photos have that name any more.' });
+  hit.forEach((p) => { p.artist = to; });
+  save('photos.json', photos);
+  res.json({ count: hit.length });
+});
+
 app.delete('/api/photos/:id', auth, (req, res) => {
   const photos = getPhotos();
   const i = photos.findIndex((x) => x.id === req.params.id);
@@ -220,20 +232,41 @@ app.put('/api/settings', auth, (req, res) => {
   res.json(s);
 });
 
-// Booking requests are kept in data/messages.json and shown in the admin page.
-const recent = new Map();
+// Booking requests are kept in data/messages.json and shown in the admin page. With MAIL_USER and
+// MAIL_PASS set, each one is also emailed to the booking email from Settings.
+const { MAIL_USER, MAIL_PASS, MAIL_HOST = 'smtp.gmail.com' } = process.env;
+const MAIL_PORT = Number(process.env.MAIL_PORT) || 465;
+const mailer = MAIL_USER && MAIL_PASS
+  ? nodemailer.createTransport({ host: MAIL_HOST, port: MAIL_PORT, secure: MAIL_PORT === 465, requireTLS: MAIL_PORT !== 465 && MAIL_HOST !== 'localhost', auth: { user: MAIL_USER, pass: MAIL_PASS }, connectionTimeout: 15000 })
+  : null;
+if (!mailer) console.warn('MAIL_USER and MAIL_PASS are not set: booking requests only show in the admin page.');
+function mailBooking(m) {
+  if (!mailer) return;
+  const rows = [['Name', m.name], ['Email', m.email], ['Band or agency', m.org], ['Dates', m.dates], ['Cities', m.city]];
+  mailer.sendMail({
+    from: { name: 'snapsandvisions website', address: MAIL_USER },
+    to: getSettings().email || MAIL_USER,
+    replyTo: { name: m.name, address: m.email },
+    subject: `Booking request from ${[m.name, m.org].filter(Boolean).join(', ')}`,
+    text: `${rows.filter((x) => x[1]).map((x) => x.join(': ')).join('\n')}\n\n${m.message}\n\nReply to this email to answer them.`,
+  }).catch((err) => console.error('Booking email not sent (the request is saved in the admin):', err.message));
+}
+
+// Limits go by the sender's email address: behind a proxy every visitor can share one IP address.
+let recent = [];
 app.post('/api/contact', (req, res) => {
-  const ip = req.ip, now = Date.now();
-  if (now - (recent.get(ip) || 0) < 20000) return res.status(429).json({ error: 'Please wait a moment before sending again.' });
-  const b = req.body || {};
+  const now = Date.now(), b = req.body || {};
   if (b.website) return res.json({ ok: true }); // honeypot field for bots
   const msg = {};
-  for (const k of ['name', 'email', 'org', 'dates', 'city', 'message']) msg[k] = String(b[k] || '').slice(0, k === 'message' ? 4000 : 200);
-  if (!msg.name || !/^\S+@\S+\.\S+$/.test(msg.email) || !msg.message) return res.status(400).json({ error: 'Please add your name, a valid email and a message.' });
-  recent.set(ip, now);
+  for (const k of ['name', 'email', 'org', 'dates', 'city', 'message']) msg[k] = String(b[k] || '').replace(k === 'message' ? /\0/g : /[\r\n\0]+/g, ' ').slice(0, k === 'message' ? 4000 : 200).trim();
+  if (!msg.name || !/^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/.test(msg.email) || !msg.message) return res.status(400).json({ error: 'Please add your name, a valid email and a message.' });
+  recent = recent.filter((r) => now - r.at < 600000);
+  if (recent.length >= 30 || recent.some((r) => r.email === msg.email.toLowerCase() && now - r.at < 20000)) return res.status(429).json({ error: 'Please wait a moment before sending again.' });
+  recent.push({ email: msg.email.toLowerCase(), at: now });
   const all = load('messages.json', []);
   all.unshift({ ...msg, id: crypto.randomBytes(4).toString('hex'), at: new Date().toISOString() });
   save('messages.json', all.slice(0, 1000));
+  mailBooking(msg);
   res.json({ ok: true });
 });
 app.get('/api/messages', auth, (req, res) => res.json(load('messages.json', [])));

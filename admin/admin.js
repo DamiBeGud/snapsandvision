@@ -22,7 +22,7 @@ function show(loggedIn) {
   $('#login').hidden = loggedIn; $('#app').hidden = !loggedIn; $('#logout').hidden = !loggedIn;
   if (!loggedIn) $('#pw').focus();
 }
-async function reload() { site = await api('site'); renderTabs(); renderCards(); renderSettings(); loadMsgs(); }
+async function reload() { site = await api('site'); renderTabs(); renderCards(); renderArtists(); renderSettings(); loadMsgs(); }
 
 // ---------- login ----------
 $('#loginForm').addEventListener('submit', async (e) => {
@@ -178,6 +178,25 @@ $('#cards').addEventListener('drop', async (e) => {
 });
 $('#arrange').addEventListener('click', async () => {
   try { await api('arrange', json('POST', { gallery: current })); site = await api('site'); renderCards(); } catch (err) { alertBox(err.message); }
+});
+
+// ---------- artist names ----------
+function renderArtists() {
+  const count = {};
+  for (const p of site.photos) if (p.artist) count[p.artist] = (count[p.artist] || 0) + 1;
+  const names = Object.keys(count).sort((a, b) => a.localeCompare(b)), was = $('#renFrom').value;
+  $('#artistNames').innerHTML = names.map((n) => `<option value="${esc(n)}">`).join('');
+  $('#renFrom').innerHTML = names.map((n) => `<option value="${esc(n)}">${esc(n)} (${count[n]})</option>`).join('');
+  if (names.includes(was)) $('#renFrom').value = was;
+}
+$('#renameForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const from = $('#renFrom').value, to = $('#renTo').value.trim(), st = $('#renStatus');
+  try {
+    const { count } = await api('rename-artist', json('POST', { from, to }));
+    $('#renTo').value = ''; await reload(); $('#renFrom').value = to;
+    st.textContent = `Renamed "${from}" to "${to}" on ${count} photo${count === 1 ? '' : 's'}.`; st.className = 'status ok';
+  } catch (err) { st.textContent = err.message; st.className = 'status err'; }
 });
 
 // ---------- settings ----------

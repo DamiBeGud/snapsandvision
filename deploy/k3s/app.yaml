@@ -51,6 +51,19 @@ spec:
                 secretKeyRef:
                   name: portfolio-admin
                   key: ADMIN_PASSWORD
+            # Optional: emails each booking request. See the README.
+            - name: MAIL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: portfolio-mail
+                  key: MAIL_USER
+                  optional: true
+            - name: MAIL_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: portfolio-mail
+                  key: MAIL_PASS
+                  optional: true
           volumeMounts:
             - name: data
               mountPath: /data

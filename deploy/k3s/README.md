@@ -51,6 +51,20 @@ Open http://127.0.0.1:8080/healthz, / and /admin/ through the tunnel.
 Stop forwarding with Ctrl+C. The initial gallery is empty. The app runs
 as UID 1000 with a read-only root filesystem and writable /data.
 
+### Optional booking emails
+
+Each booking request is emailed once this Secret exists. For Gmail, use an
+[app password](https://myaccount.google.com/apppasswords) (it needs 2-step
+verification), typed without spaces. The cluster must allow outgoing TCP 465.
+
+```bash
+read -rp 'Mailbox address: ' user
+read -rsp 'App password: ' pass && echo
+k create secret generic portfolio-mail --from-literal=MAIL_USER="$user" --from-file=MAIL_PASS=<(printf %s "$pass")
+unset user pass
+k rollout restart deploy/portfolio
+```
+
 ### Optional initial data import
 
 Only for a fresh, unpublished volume with no other writers. Keep an

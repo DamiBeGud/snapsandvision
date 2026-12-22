@@ -37,13 +37,22 @@
       <h2>Add photos</h2>
       <div class="add">
         <label>Gallery<select id="upGallery"></select></label>
-        <label>Artist<input id="upArtist" placeholder="e.g. Judas Priest"></label>
+        <label>Artist<input id="upArtist" list="artistNames" placeholder="e.g. Judas Priest"><datalist id="artistNames"></datalist></label>
       </div>
       <label class="drop" id="drop">
         <input type="file" id="files" accept="image/jpeg,image/png,image/webp" multiple>
         <b>Drop photos here</b><span>or tap to choose them from your PC or phone. They are resized for the web automatically, and the date is read from each photo.</span>
       </label>
       <ul class="queue" id="queue"></ul>
+
+      <h2 style="margin-top:48px">Rename an artist</h2>
+      <p class="note">Changes the name on all their photos at once. Type a name that already exists to join the two.</p>
+      <form class="rename" id="renameForm">
+        <label>Artist<select id="renFrom"></select></label>
+        <label>New name<input id="renTo" list="artistNames" required maxlength="120"></label>
+        <button class="btn" type="submit">Rename</button>
+        <p class="status" id="renStatus" role="status"></p>
+      </form>
 
       <div class="row-head" style="margin-top:48px">
         <h2>Your photos</h2>
