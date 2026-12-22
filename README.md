@@ -44,7 +44,7 @@ The container runs as the `node` user (uid 1000), so that folder must be writabl
 
 ### On a k3s cluster
 
-Use the image above in a Deployment with one replica, a PersistentVolumeClaim mounted at `/data`, the password in a Secret as `ADMIN_PASSWORD`, and an Ingress for the domain with HTTPS (cert-manager or Traefik's built-in ACME). Keep it to one replica: the data is files on one volume. Uploads can be up to 15 MB, so raise the ingress body size limit if your ingress controller has one.
+Follow the [k3s deployment guide](deploy/k3s/README.md) to build the image, start a single writer with persistent storage, import photos, and enable HTTPS through Traefik.
 
 ## Run without Docker
 
