@@ -8,10 +8,22 @@ metadata:
 spec:
   ingressClassName: traefik
   tls:
-    - hosts: [SITE_HOST]
+    - hosts:
+        - snapsandvisions.com
+        - www.snapsandvisions.com
       secretName: portfolio-tls
   rules:
-    - host: SITE_HOST
+    - host: snapsandvisions.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: portfolio
+                port:
+                  number: 80
+    - host: www.snapsandvisions.com
       http:
         paths:
           - path: /

@@ -68,22 +68,25 @@ Check the gallery, settings and admin login through the tunnel before publishing
 
 ## HTTPS
 
-Point the hostname at the cluster's Traefik endpoint. Ensure TCP 443 reaches
-it. Provision a matching TLS Secret named portfolio-tls in snapsandvision,
+Point both `snapsandvisions.com` and `www.snapsandvisions.com` at the cluster's
+Traefik endpoint on TCP 443. Both names serve the same portfolio without a
+redirect. The certificate must cover both names. A wildcard alone does not
+cover the apex domain. Provision the portfolio-tls Secret in snapsandvision,
 using your existing certificate manager or the following command for PEM files.
 Arrange renewal before expiry.
 
 ```bash
-DOMAIN=photos.example.com
 k create secret tls portfolio-tls --cert=/secure/fullchain.pem --key=/secure/privkey.pem
-deploy/k3s/deploy.sh "$CTX" "$IMAGE" "$DOMAIN"
-curl -fsS "https://$DOMAIN/healthz"
-curl -fsS "https://$DOMAIN/api/site"
+deploy/k3s/deploy.sh "$CTX" "$IMAGE" --ingress
+for host in snapsandvisions.com www.snapsandvisions.com; do
+  curl -fsS "https://$host/healthz"
+  curl -fsS "https://$host/api/site"
+done
 ```
 
 The Ingress uses only Traefik's websecure entry point. Check the HTTPS admin
 login and a photo upload. Allow multipart requests with two 15 MB files plus
-overhead on any additional proxy. Omitting the domain on later runs leaves
+overhead on any additional proxy. Omitting `--ingress` on later runs leaves
 an existing Ingress in place. To take it offline, remove only the portfolio
 Ingress after confirming the context.
 
