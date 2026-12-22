@@ -201,7 +201,7 @@ $('#renameForm').addEventListener('submit', async (e) => {
 
 // ---------- settings ----------
 function renderSettings() {
-  for (const k of ['email', 'instagram', 'location']) $('#s-' + k).value = site.settings[k] || '';
+  for (const k of ['email', 'instagram', 'location', 'bio']) $('#s-' + k).value = site.settings[k] || '';
   $('#aboutImg').src = `../photos/about.jpg?v=${site.settings.aboutV || 1}`;
 }
 $('#setForm').addEventListener('submit', async (e) => {

@@ -29,7 +29,13 @@ function save(name, value) {
   fs.renameSync(tmp, file(name));
 }
 const getPhotos = () => load('photos.json', []);
-const getSettings = () => load('settings.json', { email: '', instagram: '', location: 'Bihać, Bosnia and Herzegovina' });
+// Shown on the About page until a bio is saved in Settings.
+const BIO = [
+  "I'm Muhamed Talić, a concert photographer from Bihać, Bosnia and Herzegovina. I've been taking photos for seven years, almost four of them from the pit for music-box.hr. You get a few songs, no second takes and very little room to move. That's where I learned to be fast.",
+  "We photographers freeze things that were never meant to stand still: a singer halfway through a scream, a drumstick in mid-air, a whole crowd shouting the same word. Through my lens I've captured Judas Priest, Nick Cave, Simple Minds, Moby, Jean-Michel Jarre, Bryan Adams, Ricky Martin and Jason Derulo. From closer to home, there's Parni Valjak, Zabranjeno Pušenje, Edo Maajka, Goran Bare, Gibonni, Plavi Orkestar and Miach.",
+  'The song is over in four minutes. The photo stays.',
+].join('\n\n');
+const getSettings = () => ({ email: '', instagram: '', location: 'Bihać, Bosnia and Herzegovina', bio: BIO, ...load('settings.json', {}) });
 
 // ---------- auth: one password, signed cookie ----------
 const sign = (v) => crypto.createHmac('sha256', SECRET).update(v).digest('hex');
@@ -228,6 +234,7 @@ app.post('/api/about-photo', auth, aboutUpload.single('photo'), (req, res) => {
 app.put('/api/settings', auth, (req, res) => {
   const s = getSettings();
   for (const k of ['email', 'instagram', 'location']) if (typeof req.body?.[k] === 'string') s[k] = req.body[k].slice(0, 200);
+  if (typeof req.body?.bio === 'string') s.bio = req.body.bio.replace(/\r\n/g, '\n').trim().slice(0, 5000);
   save('settings.json', s);
   res.json(s);
 });

@@ -133,15 +133,25 @@ function portraits() {
   };
 }
 
+// Crowds and venues from every show, in the admin's order. They stay on the artist pages too.
+function crowd() {
+  const list = gallery('crowd-venue');
+  return {
+    html: `<header class="head"><h1>Crowd &amp; Venue</h1><p class="lead">The people and the places that make the night.</p></header>
+      ${list.length ? wall(list) : '<p class="note">Photos are coming soon.</p>'}`,
+    after(root) { bindWall(root, list); },
+  };
+}
+
+// The bio comes from Settings in the admin. An empty line starts a new paragraph.
 function about() {
+  const bio = String(data.settings.bio || '').split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
   return {
     html: `<section class="about">
-      <img src="photos/about.jpg?v=${esc(data.settings.aboutV || 1)}" alt="Muhamed Talić holding a 70-200mm lens" loading="lazy">
+      <img src="photos/about.jpg?v=${esc(data.settings.aboutV || 1)}" alt="Muhamed Talić" loading="lazy">
       <div>
         <h1>About</h1>
-        <p class="lead">I'm Muhamed Talić, a concert photographer based in ${esc(data.settings.location || 'Bihać, Bosnia and Herzegovina')}. I've been photographing for seven years, and for almost four of them I've shot concerts for music-box.hr, where I learned to compose fast, work in tight photo pits and get the shot in the few songs you're given.</p>
-        <p>Music has always been at the centre of my life, and concert photography puts me right inside it. I've photographed Jason Derulo, Simple Minds, Judas Priest, Moby, Jean-Michel Jarre, Bryan Adams and Ricky Martin, along with leading Balkan artists including Parni Valjak, Zabranjeno Pušenje, Edo Maajka, Goran Bare, Plavi Orkestar and Miach, and many more shows than this site can hold. Off stage, I shoot band portraits too, like my session with Pula speed rock band Liquid Supercharge.</p>
-        <p>I treat photography as a craft, and I'm always working to grow as an artist and as a photographer. Now I want to take it on the road, touring with a band or working with an agency.</p>
+        ${bio.map((t, i) => `<p${i ? '' : ' class="lead"'}>${esc(t).replace(/\n/g, '<br>')}</p>`).join('\n        ')}
         <p style="margin-top:28px"><a class="btn" href="#contact">Get in touch</a></p>
       </div>
     </section>`,
@@ -273,11 +283,11 @@ function route() {
   const own = data.photos.filter((p) => `artist/${slug(p.artist || '')}` === h);
   if (own.length && own.every(isPortrait)) h = 'portraits';
   const art = h.startsWith('artist/') ? h.slice(7) : null;
-  // Old gallery links (on-stage etc.) land on the artists overview.
-  const isConcerts = art || ['concerts', 'artists', 'on-stage', 'crowd-venue'].includes(h);
+  // The old on-stage link lands on the artists overview.
+  const isConcerts = art || ['concerts', 'artists', 'on-stage'].includes(h);
   const page = h === 'off-stage' ? 'portraits' : h;
-  const key = isConcerts ? 'concerts' : (['portraits', 'about', 'work', 'contact'].includes(page) ? page : 'home');
-  const v = art ? () => artist(art) : isConcerts ? artists : { home, portraits, about, work, contact }[key];
+  const key = isConcerts ? 'concerts' : (['crowd-venue', 'portraits', 'about', 'work', 'contact'].includes(page) ? page : 'home');
+  const v = art ? () => artist(art) : isConcerts ? artists : { home, 'crowd-venue': crowd, portraits, about, work, contact }[key];
   const out = v();
   const root = $('#view');
   root.innerHTML = out.html;

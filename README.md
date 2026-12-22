@@ -2,7 +2,7 @@
 
 Concert photography portfolio for Muhamed Talić, with a password-protected admin page for adding and arranging photos without touching code.
 
-- Public site: `/` (Home, Concerts, Portraits, About, Work with me, Contact)
+- Public site: `/` (Home, Concerts, Crowd & Venue, Portraits, About, Work with me, Contact)
 - Photo admin: `/admin`
 
 ## How it is built
@@ -13,7 +13,7 @@ One small Node.js server (`server.js`) with no database. Everything lives in one
 data/
   photos/          the photos as plain JPG files (large + "-t" thumbnail), plus about.jpg
   photos.json      artist, date, gallery, order, home page pick and framing for each photo
-  settings.json    booking email, Instagram handle, location
+  settings.json    booking email, Instagram handle, location, bio
   messages.json    booking requests sent through the contact form
 ```
 
@@ -65,7 +65,7 @@ Install the LTS version of Node.js from https://nodejs.org, extract the zip, and
 2. Pick a gallery (On Stage, Crowd & Venue, or Portraits for band shoots), type the artist, and drop photos in. They are resized in the browser (2500px for viewing, 900px thumbnails) and the date is read from each photo's camera data.
 3. Drag photos to reorder them (arrow buttons on a phone), or press **Auto-arrange** to mix colour and black-and-white about two to one with similar moods side by side.
 4. Press **Hidden from home** or **On home page** on a photo to show or hide it on the home page, and press **Arrange on the home page** to drag the photos around on the home page itself (this works while you are logged in, and visitors never see it). Press **Frame** to change its tile size, zoom, position or rotation. Photos show uncropped unless you change this.
-5. Settings: booking email, Instagram, location and the About photo.
+5. Settings: booking email, Instagram, location, the bio and the About photo.
 6. Booking requests from the contact form appear under **Booking requests**, and are emailed too once `MAIL_USER` and `MAIL_PASS` are set.
 7. **Rename an artist**, above your photos, changes a name on all their photos at once.
 
