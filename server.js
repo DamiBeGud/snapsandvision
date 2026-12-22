@@ -72,6 +72,16 @@ const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '1mb' }));
 
+app.get('/healthz', (req, res) => {
+  try {
+    fs.accessSync(DATA_DIR, fs.constants.W_OK | fs.constants.X_OK);
+    fs.accessSync(PHOTO_DIR, fs.constants.W_OK | fs.constants.X_OK);
+    res.sendStatus(ADMIN_PASSWORD ? 200 : 503);
+  } catch {
+    res.sendStatus(503);
+  }
+});
+
 app.get('/api/site', (req, res) => {
   const photos = getPhotos().sort((a, b) => a.order - b.order);
   res.json({ photos, settings: getSettings() });
