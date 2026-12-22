@@ -46,7 +46,7 @@ The container runs as the `node` user (uid 1000), so that folder must be writabl
 
 ### On a k3s cluster
 
-Follow the [k3s deployment guide](deploy/k3s/README.md) to build the image, start a single writer with persistent storage, import photos, and enable HTTPS through Traefik.
+Follow the [k3s deployment guide](deploy/k3s/README.md) to build the image, start a single writer with persistent storage, import photos, and enable HTTPS through NGINX and cert-manager.
 
 ## Run without Docker
 

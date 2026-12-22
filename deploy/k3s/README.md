@@ -13,7 +13,43 @@ k get nodes -o wide -L kubernetes.io/arch
 k get storageclass local-path
 ```
 
-## Build and deliver an image
+## Automatic deployments from main
+
+[Deploy portfolio to k3s](../../.github/workflows/deploy-k3s.yml) runs after
+every push to main, including merged PRs. It builds for Linux AMD64, pushes
+`ghcr.io/damibegud/snapsandvision:<commit-sha>` with GitHub's built-in token,
+then streams the image and manifests over SSH. The server imports the image
+into k3s and runs deploy.sh with `--ingress`. The job waits for rollout and checks /healthz on both HTTPS hosts.
+Deployments run one at a time. A superseded commit is rejected before SSH.
+For a manual retry, use Actions → Deploy portfolio to k3s → Run workflow on main.
+
+### One-time setup before merging
+
+1. Create the namespace and portfolio-admin as described below. Configure DNS
+   for both names and verify NGINX and the letsencrypt-production ClusterIssuer.
+2. The SSH login on homeserver1 needs kubectl (context default unless overridden
+   with the K3S_CONTEXT variable), Bash, tar, gzip and permission to run
+   `sudo -n /usr/local/bin/k3s ctr -n k8s.io images import -`. Treat this key as
+   privileged. Prefer a dedicated deployment account and protect main.
+3. Configure the k3s environment for main only with these secrets.
+
+   | Secret | Value |
+   | --- | --- |
+   | K3S_SSH_HOST | Server DNS name or IP |
+   | K3S_SSH_USER | Deployment account |
+   | K3S_SSH_PORT | Optional, defaults to 22 |
+   | K3S_SSH_PRIVATE_KEY | Multiline private key for the deployment account |
+   | K3S_SSH_KNOWN_HOSTS | Host key entry verified with the server operator, using [host]:port for a custom port |
+
+4. Allow Actions to publish packages. The deploy job uses a read-only token
+   for the single-node image import. No permanent registry secret is needed.
+
+A failed check marks the run failed. Inspect the rollout before retrying.
+Revert the offending change on main to deploy a previous version through CI.
+A rollback does not restore data. The single-writer strategy causes a brief
+outage during replacement.
+
+## Build and deliver an image manually
 
 For one node, set the SSH destination and architecture to match the node.
 This example assumes noninteractive sudo access for the import.
@@ -83,14 +119,16 @@ Check the gallery, settings and admin login through the tunnel before publishing
 ## HTTPS
 
 Point both `snapsandvisions.com` and `www.snapsandvisions.com` at the cluster's
-Traefik endpoint on TCP 443. Both names serve the same portfolio without a
-redirect. The certificate must cover both names. A wildcard alone does not
-cover the apex domain. Provision the portfolio-tls Secret in snapsandvision,
-using your existing certificate manager or the following command for PEM files.
-Arrange renewal before expiry.
+NGINX endpoint on ports 80 and 443. cert-manager uses letsencrypt-production
+to issue and renew the portfolio-tls certificate for both names.
+
+On this cluster, cert-manager cannot reach the public IP through the home
+router. The snapsandvision.server entry in kube-system/coredns-custom resolves
+both names to the ingress-nginx-controller Service inside Kubernetes. If that
+Service is recreated, check its ClusterIP and update only that entry. A failed
+HTTP-01 self-check can prevent renewal even when external HTTP works.
 
 ```bash
-k create secret tls portfolio-tls --cert=/secure/fullchain.pem --key=/secure/privkey.pem
 deploy/k3s/deploy.sh "$CTX" "$IMAGE" --ingress
 for host in snapsandvisions.com www.snapsandvisions.com; do
   curl -fsS "https://$host/healthz"
@@ -98,7 +136,7 @@ for host in snapsandvisions.com www.snapsandvisions.com; do
 done
 ```
 
-The Ingress uses only Traefik's websecure entry point. Check the HTTPS admin
+The Ingress redirects HTTP to HTTPS. Check the HTTPS admin
 login and a photo upload. Allow multipart requests with two 15 MB files plus
 overhead on any additional proxy. Omitting `--ingress` on later runs leaves
 an existing Ingress in place. To take it offline, remove only the portfolio

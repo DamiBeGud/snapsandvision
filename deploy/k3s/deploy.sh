@@ -18,8 +18,8 @@ esac
 k() { kubectl --context "$context" -n snapsandvision "$@"; }
 k get secret portfolio-admin -o name
 if [ -n "$publish" ]; then
-  k get secret portfolio-tls -o name
-  k get ingressclass traefik -o name
+  k get ingressclass nginx -o name
+  k get clusterissuer letsencrypt-production -o name
 fi
 sed "s|IMAGE_REF|$image|" app.yaml | k apply -f -
 k rollout status deployment/portfolio --timeout=180s
