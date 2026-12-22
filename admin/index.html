@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo admin | snapsandvisions</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="admin.css">
+<link rel="stylesheet" href="edit.css">
+</head>
+<body class="adm">
+<header class="top solid">
+  <a class="logo" href="../">snapsandvisions</a><span class="tag">Photo admin</span>
+  <button class="btn ghost sm" id="logout" hidden>Log out</button>
+</header>
+
+<main class="wrap page">
+  <section id="login" hidden>
+    <h1>Log in</h1>
+    <form id="loginForm" class="form one">
+      <label>Password<input id="pw" type="password" autocomplete="current-password" required></label>
+      <div><button class="btn" type="submit">Log in</button></div>
+      <p class="status" id="loginStatus" role="status"></p>
+    </form>
+  </section>
+
+  <section id="app" hidden>
+    <div class="tabs" id="mainTabs">
+      <a href="#photos" class="on" data-t="photos">Photos</a>
+      <a href="#settings" data-t="settings">Settings</a>
+      <a href="#messages" data-t="messages">Booking requests <small id="msgCount"></small></a>
+    </div>
+
+    <div data-p="photos">
+      <h2>Add photos</h2>
+      <div class="add">
+        <label>Gallery<select id="upGallery"></select></label>
+        <label>Artist<input id="upArtist" placeholder="e.g. Judas Priest"></label>
+      </div>
+      <label class="drop" id="drop">
+        <input type="file" id="files" accept="image/jpeg,image/png,image/webp" multiple>
+        <b>Drop photos here</b><span>or tap to choose them from your PC or phone. They are resized for the web automatically, and the date is read from each photo.</span>
+      </label>
+      <ul class="queue" id="queue"></ul>
+
+      <div class="row-head" style="margin-top:48px">
+        <h2>Your photos</h2>
+        <a class="btn sm" id="editHome" href="../?edit=1#home">Arrange on the home page</a>
+        <button class="btn ghost sm" id="arrange" title="Mix colour and black-and-white about two to one, with similar moods side by side">Auto-arrange this gallery</button>
+      </div>
+      <div class="tabs" id="galTabs"></div>
+      <p class="note">Drag photos to reorder them, or use the arrows on a phone. To arrange the home page, press Arrange on the home page and drag the photos right there. Press Frame on any photo to pick its tile size (Original shows the whole photo) and to zoom, move or rotate it inside the tile.</p>
+      <p class="note">The public Concerts page groups photos by artist, so type the artist name the same way each time. Photos under Portraits go on the Portraits page instead. On Stage and Crowd &amp; Venue only help you keep things tidy here, and they set the order within an artist page.</p>
+      <p class="note" id="listHint"></p>
+      <div class="cards" id="cards"></div>
+    </div>
+
+    <div data-p="settings" hidden>
+      <h2>Settings</h2>
+      <form class="form" id="setForm">
+        <label>Booking email<input id="s-email" name="email" type="email"></label>
+        <label>Instagram handle<input id="s-instagram" name="instagram" placeholder="@yourname"></label>
+        <label class="full">Based in<input id="s-location" name="location"></label>
+        <div class="full"><button class="btn" type="submit">Save settings</button></div>
+        <p class="status" id="setStatus" role="status"></p>
+      </form>
+      <h2 style="margin-top:48px">About photo</h2>
+      <div class="about-set">
+        <img id="aboutImg" alt="Current About photo">
+        <label class="drop small"><input type="file" id="aboutFile" accept="image/jpeg,image/png,image/webp"><b>Replace photo</b><span>Choose a new photo of yourself.</span></label>
+      </div>
+    </div>
+
+    <div data-p="messages" hidden>
+      <h2>Booking requests</h2>
+      <div id="msgs"></div>
+    </div>
+  </section>
+</main>
+
+<script src="../vendor/exifr.js"></script>
+<script src="../frame.js"></script>
+<script src="framer.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

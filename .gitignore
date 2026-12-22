@@ -1,0 +1,4 @@
+node_modules
+# Photos, settings and booking requests live here. They belong to the running site, not the code.
+data
+*.zip

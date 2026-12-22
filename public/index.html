@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>snapsandvisions | Concert photography by Muhamed Talić</title>
+<meta name="claude:search" content="Portfolio website for a concert photographer: black page with a fixed side menu and a two-column wall of large live music photos, one page per artist, a fullscreen photo viewer, a bio and a booking request form for tours. Similar to a music photographer's portfolio or band booking site.">
+<meta name="description" content="Concert photography by Muhamed Talić. Live shows, crowds and band portraits. Available for tours.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="snapsandvisions">
+<meta property="og:title" content="snapsandvisions | Concert photography by Muhamed Talić">
+<meta property="og:description" content="Live shows, crowds and band portraits. Available for tours.">
+<meta property="og:url" content="{{SITE_URL}}/">
+<meta property="og:image" content="{{SITE_URL}}/link-preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Singer in black and white next to the name snapsandvisions">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="side" id="side">
+    <div class="side-top">
+      <a class="brand" href="#home">snapsandvisions</a>
+      <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="sideMenu">Menu</button>
+    </div>
+    <div class="side-menu" id="sideMenu">
+      <p class="tagline">Concert photographer,<br>available for tours<br><span id="sideLoc">based in Bihać, BiH</span></p>
+      <nav id="nav" aria-label="Main">
+        <a href="#home" data-r="home">Work</a>
+        <div class="sub">
+          <div class="sub-row"><a href="#concerts" data-r="concerts">Concerts</a><button class="sub-btn" id="subBtn" aria-label="Show artists" aria-expanded="false" aria-controls="artistMenu"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button></div>
+          <div class="sub-list" id="artistMenu" hidden></div>
+        </div>
+        <a href="#portraits" data-r="portraits">Portraits</a>
+        <a href="#about" data-r="about">About</a>
+        <a href="#work" data-r="work">Work with me</a>
+        <a href="#contact" data-r="contact">Contact</a>
+      </nav>
+      <div class="side-foot">
+        <a class="book" href="#contact">Book me for your tour →</a>
+        <p id="sideLinks"></p>
+        <p class="small">Live shows. Crowds.<br>Band portraits.</p>
+        <p class="small" id="copy">© Muhamed Talić</p>
+      </div>
+    </div>
+  </aside>
+
+  <main id="view" class="main" aria-live="polite"><p class="loading">Loading photos…</p></main>
+</div>
+
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Photo viewer">
+  <div class="lb-track" id="lbTrack"></div>
+  <button class="lb-x" id="lbClose" aria-label="Close">Close</button>
+  <button class="lb-nav prev" id="lbPrev" aria-label="Previous photo">‹</button>
+  <button class="lb-nav next" id="lbNext" aria-label="Next photo">›</button>
+</div>
+
+<script src="frame.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
